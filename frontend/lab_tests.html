@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Lab Tests - SmartCare</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; background: #f0f4f8; }
+    nav { background: #1a73e8; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; }
+    nav a { color: #fff; text-decoration: none; margin-left: 16px; font-size: 14px; }
+    .container { padding: 24px; }
+    h2 { margin-bottom: 16px; color: #333; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; background: #fff; padding: 20px; border-radius: 10px; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    input, select, textarea { padding: 9px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; width: 100%; }
+    button { padding: 10px 20px; background: #1a73e8; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+    button.upd { background: #43a047; }
+    table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    th { background: #1a73e8; color: #fff; padding: 12px; text-align: left; font-size: 13px; }
+    td { padding: 10px 12px; border-bottom: 1px solid #eee; font-size: 13px; }
+    .form-actions { grid-column: 1/-1; }
+    .Pending { color: #e65100; }
+    .Completed { color: #2e7d32; }
+  </style>
+</head>
+<body>
+  <nav>
+    <strong>🏥 SmartCare</strong>
+    <div><a href="dashboard.html">Dashboard</a><a href="#" onclick="logout()">Logout</a></div>
+  </nav>
+  <div class="container">
+    <h2>Laboratory Tests</h2>
+    <div class="form-grid">
+      <select id="patient_id"><option value="">Select Patient</option></select>
+      <select id="doctor_id"><option value="">Select Doctor</option></select>
+      <input type="text" id="test_name" placeholder="Test Name">
+      <input type="date" id="test_date">
+      <div class="form-actions"><button onclick="save()">Add Lab Test</button></div>
+    </div>
+    <table>
+      <thead><tr><th>ID</th><th>Patient</th><th>Doctor</th><th>Test</th><th>Date</th><th>Result</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+  <script>
+    const token = localStorage.getItem('token');
+    if (!token) window.location.href = 'index.html';
+    const h = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token };
+
+    async function init() {
+      const [patients, doctors] = await Promise.all([
+        fetch('/api/patients', { headers: h }).then(r => r.json()),
+        fetch('/api/doctors', { headers: h }).then(r => r.json())
+      ]);
+      const ps = document.getElementById('patient_id');
+      const ds = document.getElementById('doctor_id');
+      patients.forEach(p => ps.innerHTML += `<option value="${p.id}">${p.full_name}</option>`);
+      doctors.forEach(d => ds.innerHTML += `<option value="${d.id}">${d.full_name}</option>`);
+    }
+
+    async function load() {
+      const data = await fetch('/api/lab-tests', { headers: h }).then(r => r.json());
+      document.getElementById('tbody').innerHTML = data.map(t => `
+        <tr>
+          <td>${t.id}</td><td>${t.patient}</td><td>${t.doctor}</td>
+          <td>${t.test_name}</td><td>${t.test_date ? t.test_date.split('T')[0] : ''}</td>
+          <td>${t.result || '-'}</td>
+          <td class="${t.status}">${t.status}</td>
+          <td>${t.status === 'Pending' ? `
+            <input type="text" id="res_${t.id}" placeholder="Enter result" style="width:120px">
+            <button class="upd" onclick="complete(${t.id})">Complete</button>` : ''}
+          </td>
+        </tr>`).join('');
+    }
+
+    async function save() {
+      const body = {
+        patient_id: document.getElementById('patient_id').value,
+        doctor_id: document.getElementById('doctor_id').value,
+        test_name: document.getElementById('test_name').value,
+        test_date: document.getElementById('test_date').value
+      };
+      await fetch('/api/lab-tests', { method: 'POST', headers: h, body: JSON.stringify(body) });
+      load();
+    }
+
+    async function complete(id) {
+      const result = document.getElementById(`res_${id}`).value;
+      await fetch(`/api/lab-tests/${id}`, { method: 'PUT', headers: h, body: JSON.stringify({ result, status: 'Completed' }) });
+      load();
+    }
+
+    function logout() { localStorage.clear(); window.location.href = 'index.html'; }
+    init(); load();
+  </script>
+</body>
+</html>

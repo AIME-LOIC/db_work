@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Departments - SmartCare</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; background: #f0f4f8; }
+    nav { background: #1a73e8; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; }
+    nav a { color: #fff; text-decoration: none; margin-left: 16px; font-size: 14px; }
+    .container { padding: 24px; }
+    h2 { margin-bottom: 16px; color: #333; }
+    .form-row { display: flex; gap: 12px; background: #fff; padding: 20px; border-radius: 10px; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    input { padding: 9px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; flex: 1; }
+    button { padding: 10px 20px; background: #1a73e8; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+    button.del { background: #e53935; }
+    table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    th { background: #1a73e8; color: #fff; padding: 12px; text-align: left; }
+    td { padding: 10px 12px; border-bottom: 1px solid #eee; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <nav>
+    <strong>🏥 SmartCare</strong>
+    <div><a href="dashboard.html">Dashboard</a><a href="#" onclick="logout()">Logout</a></div>
+  </nav>
+  <div class="container">
+    <h2>Departments</h2>
+    <div class="form-row">
+      <input type="text" id="name" placeholder="Department Name">
+      <input type="text" id="description" placeholder="Description">
+      <button onclick="save()">Add Department</button>
+    </div>
+    <table>
+      <thead><tr><th>ID</th><th>Name</th><th>Description</th><th>Actions</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+  <script>
+    const token = localStorage.getItem('token');
+    if (!token) window.location.href = 'index.html';
+    const h = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token };
+
+    async function load() {
+      const data = await fetch('/api/departments', { headers: h }).then(r => r.json());
+      document.getElementById('tbody').innerHTML = data.map(d => `
+        <tr><td>${d.id}</td><td>${d.name}</td><td>${d.description || ''}</td>
+        <td><button class="del" onclick="del(${d.id})">Delete</button></td></tr>`).join('');
+    }
+
+    async function save() {
+      const name = document.getElementById('name').value;
+      const description = document.getElementById('description').value;
+      await fetch('/api/departments', { method: 'POST', headers: h, body: JSON.stringify({ name, description }) });
+      document.getElementById('name').value = '';
+      document.getElementById('description').value = '';
+      load();
+    }
+
+    async function del(id) {
+      if (confirm('Delete department?')) { await fetch(`/api/departments/${id}`, { method: 'DELETE', headers: h }); load(); }
+    }
+
+    function logout() { localStorage.clear(); window.location.href = 'index.html'; }
+    load();
+  </script>
+</body>
+</html>

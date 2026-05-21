@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Billing - SmartCare</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; background: #f0f4f8; }
+    nav { background: #1a73e8; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; }
+    nav a { color: #fff; text-decoration: none; margin-left: 16px; font-size: 14px; }
+    .container { padding: 24px; }
+    h2 { margin-bottom: 16px; color: #333; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; background: #fff; padding: 20px; border-radius: 10px; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    input, select { padding: 9px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; width: 100%; }
+    button { padding: 10px 20px; background: #1a73e8; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; }
+    button.pay { background: #43a047; }
+    table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    th { background: #1a73e8; color: #fff; padding: 12px; text-align: left; font-size: 13px; }
+    td { padding: 10px 12px; border-bottom: 1px solid #eee; font-size: 13px; }
+    .form-actions { grid-column: 1/-1; }
+    .Paid { color: #2e7d32; font-weight: bold; }
+    .Partial { color: #e65100; font-weight: bold; }
+    .Unpaid { color: #c62828; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <nav>
+    <strong>🏥 SmartCare</strong>
+    <div><a href="dashboard.html">Dashboard</a><a href="#" onclick="logout()">Logout</a></div>
+  </nav>
+  <div class="container">
+    <h2>Billing & Payments</h2>
+    <div class="form-grid">
+      <select id="patient_id"><option value="">Select Patient</option></select>
+      <input type="number" id="total_amount" placeholder="Total Amount" step="0.01">
+      <div class="form-actions"><button onclick="createBill()">Create Bill</button></div>
+    </div>
+    <table>
+      <thead><tr><th>ID</th><th>Patient</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+  <script>
+    const token = localStorage.getItem('token');
+    if (!token) window.location.href = 'index.html';
+    const h = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token };
+
+    async function init() {
+      const patients = await fetch('/api/patients', { headers: h }).then(r => r.json());
+      const ps = document.getElementById('patient_id');
+      patients.forEach(p => ps.innerHTML += `<option value="${p.id}">${p.full_name}</option>`);
+    }
+
+    async function load() {
+      const data = await fetch('/api/bills', { headers: h }).then(r => r.json());
+      document.getElementById('tbody').innerHTML = data.map(b => `
+        <tr>
+          <td>${b.id}</td><td>${b.patient}</td>
+          <td>${parseFloat(b.total_amount).toFixed(2)}</td>
+          <td>${parseFloat(b.paid_amount).toFixed(2)}</td>
+          <td>${(b.total_amount - b.paid_amount).toFixed(2)}</td>
+          <td class="${b.status}">${b.status}</td>
+          <td>${b.status !== 'Paid' ? `
+            <input type="number" id="amt_${b.id}" placeholder="Amount" style="width:90px" step="0.01">
+            <select id="mth_${b.id}" style="width:90px">
+              <option>Cash</option><option>Card</option><option>Insurance</option><option>Mobile</option>
+            </select>
+            <button class="pay" onclick="pay(${b.id})">Pay</button>` : '✓'}
+          </td>
+        </tr>`).join('');
+    }
+
+    async function createBill() {
+      const body = {
+        patient_id: document.getElementById('patient_id').value,
+        total_amount: document.getElementById('total_amount').value
+      };
+      await fetch('/api/bills', { method: 'POST', headers: h, body: JSON.stringify(body) });
+      document.getElementById('total_amount').value = '';
+      load();
+    }
+
+    async function pay(id) {
+      const amount = document.getElementById(`amt_${id}`).value;
+      const method = document.getElementById(`mth_${id}`).value;
+      await fetch(`/api/bills/${id}/pay`, { method: 'POST', headers: h, body: JSON.stringify({ amount, method }) });
+      load();
+    }
+
+    function logout() { localStorage.clear(); window.location.href = 'index.html'; }
+    init(); load();
+  </script>
+</body>
+</html>

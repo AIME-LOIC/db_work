@@ -1,0 +1,23 @@
+SmartCare Hospital is one of the fastest-growing private hospitals in Kigali.
+Due to the increasing number of patients, the hospital management has decided to replace its
+manual paper-based system with a computerized database management system.
+The current system has many problems:
+ Patient files are lost frequently
+ Doctors cannot easily access patient history
+ Billing errors occur regularly
+ Medicine stock is poorly managed
+ Appointments overlap
+ Reports take too long to generate
+ Unauthorized staff can access sensitive information
+The hospital administration wants a complete database solution that will:
+ Store patient records securely
+ Manage doctors and departments
+ Handle appointments and admissions
+ Generate bills automatically
+ Track payments
+ Manage medicine inventory
+ Store laboratory test results
+ Control user access based on roles
+ Produce monthly reports
+You have been hired as a Database Developer to analyze, design, implement, secure, and
+maintain the hospital database system.

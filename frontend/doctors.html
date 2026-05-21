@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Doctors - SmartCare</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; background: #f0f4f8; }
+    nav { background: #1a73e8; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; }
+    nav a { color: #fff; text-decoration: none; margin-left: 16px; font-size: 14px; }
+    .container { padding: 24px; }
+    h2 { margin-bottom: 16px; color: #333; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; background: #fff; padding: 20px; border-radius: 10px; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    input, select { padding: 9px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; width: 100%; }
+    button { padding: 10px 20px; background: #1a73e8; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; }
+    button.del { background: #e53935; }
+    table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    th { background: #1a73e8; color: #fff; padding: 12px; text-align: left; font-size: 13px; }
+    td { padding: 10px 12px; border-bottom: 1px solid #eee; font-size: 13px; }
+    .form-actions { grid-column: 1/-1; display: flex; gap: 10px; }
+  </style>
+</head>
+<body>
+  <nav>
+    <strong>🏥 SmartCare</strong>
+    <div><a href="dashboard.html">Dashboard</a><a href="#" onclick="logout()">Logout</a></div>
+  </nav>
+  <div class="container">
+    <h2>Doctor Management</h2>
+    <div class="form-grid">
+      <input type="hidden" id="did">
+      <input type="text" id="full_name" placeholder="Full Name">
+      <input type="text" id="specialization" placeholder="Specialization">
+      <input type="text" id="phone" placeholder="Phone">
+      <input type="email" id="email" placeholder="Email">
+      <select id="department_id"><option value="">Select Department</option></select>
+      <div class="form-actions">
+        <button onclick="save()">Save Doctor</button>
+        <button onclick="clearForm()" style="background:#757575">Clear</button>
+      </div>
+    </div>
+    <table>
+      <thead><tr><th>ID</th><th>Name</th><th>Specialization</th><th>Phone</th><th>Department</th><th>Actions</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+  <script>
+    const token = localStorage.getItem('token');
+    if (!token) window.location.href = 'index.html';
+    const h = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token };
+
+    async function loadDepts() {
+      const depts = await fetch('/api/departments', { headers: h }).then(r => r.json());
+      const sel = document.getElementById('department_id');
+      depts.forEach(d => sel.innerHTML += `<option value="${d.id}">${d.name}</option>`);
+    }
+
+    async function load() {
+      const data = await fetch('/api/doctors', { headers: h }).then(r => r.json());
+      document.getElementById('tbody').innerHTML = data.map(d => `
+        <tr>
+          <td>${d.id}</td><td>${d.full_name}</td><td>${d.specialization || ''}</td>
+          <td>${d.phone || ''}</td><td>${d.department || ''}</td>
+          <td>
+            <button onclick='edit(${JSON.stringify(d)})'>Edit</button>
+            <button class="del" onclick="del(${d.id})">Delete</button>
+          </td>
+        </tr>`).join('');
+    }
+
+    async function save() {
+      const id = document.getElementById('did').value;
+      const body = {
+        full_name: document.getElementById('full_name').value,
+        specialization: document.getElementById('specialization').value,
+        phone: document.getElementById('phone').value,
+        email: document.getElementById('email').value,
+        department_id: document.getElementById('department_id').value
+      };
+      const url = id ? `/api/doctors/${id}` : '/api/doctors';
+      await fetch(url, { method: id ? 'PUT' : 'POST', headers: h, body: JSON.stringify(body) });
+      clearForm(); load();
+    }
+
+    function edit(d) {
+      document.getElementById('did').value = d.id;
+      document.getElementById('full_name').value = d.full_name;
+      document.getElementById('specialization').value = d.specialization || '';
+      document.getElementById('phone').value = d.phone || '';
+      document.getElementById('email').value = d.email || '';
+      document.getElementById('department_id').value = d.department_id || '';
+    }
+
+    async function del(id) {
+      if (confirm('Delete this doctor?')) { await fetch(`/api/doctors/${id}`, { method: 'DELETE', headers: h }); load(); }
+    }
+
+    function clearForm() {
+      ['did','full_name','specialization','phone','email'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('department_id').value = '';
+    }
+
+    function logout() { localStorage.clear(); window.location.href = 'index.html'; }
+    loadDepts(); load();
+  </script>
+</body>
+</html>

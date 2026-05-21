@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Reports - SmartCare</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; background: #f0f4f8; }
+    nav { background: #1a73e8; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; }
+    nav a { color: #fff; text-decoration: none; margin-left: 16px; font-size: 14px; }
+    .container { padding: 24px; }
+    h2 { margin-bottom: 16px; color: #333; }
+    .filter { display: flex; gap: 12px; background: #fff; padding: 20px; border-radius: 10px; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); align-items: center; }
+    input, select { padding: 9px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
+    button { padding: 10px 20px; background: #1a73e8; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 20px; }
+    .card { background: #fff; border-radius: 10px; padding: 28px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    .card h3 { font-size: 36px; color: #1a73e8; }
+    .card p { color: #666; margin-top: 8px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <nav>
+    <strong>🏥 SmartCare</strong>
+    <div><a href="dashboard.html">Dashboard</a><a href="#" onclick="logout()">Logout</a></div>
+  </nav>
+  <div class="container">
+    <h2>Monthly Reports</h2>
+    <div class="filter">
+      <label>Month:</label>
+      <input type="number" id="month" min="1" max="12" value="1" style="width:70px">
+      <label>Year:</label>
+      <input type="number" id="year" value="2025" style="width:90px">
+      <button onclick="load()">Generate Report</button>
+    </div>
+    <div class="cards">
+      <div class="card"><h3 id="rPatients">-</h3><p>New Patients</p></div>
+      <div class="card"><h3 id="rAppts">-</h3><p>Appointments</p></div>
+      <div class="card"><h3 id="rAdmissions">-</h3><p>Admissions</p></div>
+      <div class="card"><h3 id="rRevenue">-</h3><p>Revenue (RWF)</p></div>
+    </div>
+  </div>
+  <script>
+    const token = localStorage.getItem('token');
+    if (!token) window.location.href = 'index.html';
+    const h = { 'Authorization': 'Bearer ' + token };
+
+    async function load() {
+      const month = document.getElementById('month').value;
+      const year = document.getElementById('year').value;
+      const data = await fetch(`/api/reports/monthly?month=${month}&year=${year}`, { headers: h }).then(r => r.json());
+      document.getElementById('rPatients').textContent = data.new_patients;
+      document.getElementById('rAppts').textContent = data.appointments;
+      document.getElementById('rAdmissions').textContent = data.admissions;
+      document.getElementById('rRevenue').textContent = parseFloat(data.revenue || 0).toLocaleString();
+    }
+
+    function logout() { localStorage.clear(); window.location.href = 'index.html'; }
+    load();
+  </script>
+</body>
+</html>

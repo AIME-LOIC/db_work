@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Admissions - SmartCare</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; background: #f0f4f8; }
+    nav { background: #1a73e8; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; }
+    nav a { color: #fff; text-decoration: none; margin-left: 16px; font-size: 14px; }
+    .container { padding: 24px; }
+    h2 { margin-bottom: 16px; color: #333; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; background: #fff; padding: 20px; border-radius: 10px; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    input, select, textarea { padding: 9px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; width: 100%; }
+    button { padding: 10px 20px; background: #1a73e8; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+    button.dis { background: #43a047; }
+    table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    th { background: #1a73e8; color: #fff; padding: 12px; text-align: left; font-size: 13px; }
+    td { padding: 10px 12px; border-bottom: 1px solid #eee; font-size: 13px; }
+    .form-actions { grid-column: 1/-1; }
+    .Admitted { color: #e65100; font-weight: bold; }
+    .Discharged { color: #2e7d32; }
+  </style>
+</head>
+<body>
+  <nav>
+    <strong>🏥 SmartCare</strong>
+    <div><a href="dashboard.html">Dashboard</a><a href="#" onclick="logout()">Logout</a></div>
+  </nav>
+  <div class="container">
+    <h2>Admissions</h2>
+    <div class="form-grid">
+      <select id="patient_id"><option value="">Select Patient</option></select>
+      <select id="doctor_id"><option value="">Select Doctor</option></select>
+      <input type="text" id="room_number" placeholder="Room Number">
+      <input type="date" id="admission_date">
+      <textarea id="diagnosis" placeholder="Diagnosis" rows="2"></textarea>
+      <div class="form-actions"><button onclick="save()">Admit Patient</button></div>
+    </div>
+    <table>
+      <thead><tr><th>ID</th><th>Patient</th><th>Doctor</th><th>Room</th><th>Admitted</th><th>Discharged</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+  <script>
+    const token = localStorage.getItem('token');
+    if (!token) window.location.href = 'index.html';
+    const h = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token };
+
+    async function init() {
+      const [patients, doctors] = await Promise.all([
+        fetch('/api/patients', { headers: h }).then(r => r.json()),
+        fetch('/api/doctors', { headers: h }).then(r => r.json())
+      ]);
+      const ps = document.getElementById('patient_id');
+      const ds = document.getElementById('doctor_id');
+      patients.forEach(p => ps.innerHTML += `<option value="${p.id}">${p.full_name}</option>`);
+      doctors.forEach(d => ds.innerHTML += `<option value="${d.id}">${d.full_name}</option>`);
+    }
+
+    async function load() {
+      const data = await fetch('/api/admissions', { headers: h }).then(r => r.json());
+      document.getElementById('tbody').innerHTML = data.map(a => `
+        <tr>
+          <td>${a.id}</td><td>${a.patient}</td><td>${a.doctor}</td>
+          <td>${a.room_number || ''}</td>
+          <td>${a.admission_date ? a.admission_date.split('T')[0] : ''}</td>
+          <td>${a.discharge_date ? a.discharge_date.split('T')[0] : '-'}</td>
+          <td class="${a.status}">${a.status}</td>
+          <td>${a.status === 'Admitted' ? `<button class="dis" onclick="discharge(${a.id})">Discharge</button>` : ''}</td>
+        </tr>`).join('');
+    }
+
+    async function save() {
+      const body = {
+        patient_id: document.getElementById('patient_id').value,
+        doctor_id: document.getElementById('doctor_id').value,
+        room_number: document.getElementById('room_number').value,
+        admission_date: document.getElementById('admission_date').value,
+        diagnosis: document.getElementById('diagnosis').value
+      };
+      await fetch('/api/admissions', { method: 'POST', headers: h, body: JSON.stringify(body) });
+      load();
+    }
+
+    async function discharge(id) {
+      const discharge_date = new Date().toISOString().split('T')[0];
+      await fetch(`/api/admissions/${id}`, { method: 'PUT', headers: h, body: JSON.stringify({ discharge_date, status: 'Discharged' }) });
+      load();
+    }
+
+    function logout() { localStorage.clear(); window.location.href = 'index.html'; }
+    init(); load();
+  </script>
+</body>
+</html>

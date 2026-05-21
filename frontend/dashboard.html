@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Dashboard - SmartCare</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; background: #f0f4f8; }
+    nav { background: #1a73e8; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
+    nav h1 { font-size: 20px; }
+    nav a { color: #fff; text-decoration: none; margin-left: 16px; font-size: 14px; }
+    nav a:hover { text-decoration: underline; }
+    .container { padding: 30px; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 20px; margin-bottom: 30px; }
+    .card { background: #fff; border-radius: 10px; padding: 24px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    .card h3 { font-size: 32px; color: #1a73e8; }
+    .card p { color: #666; margin-top: 6px; }
+    .modules { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; }
+    .module { background: #fff; border-radius: 10px; padding: 20px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.08); cursor: pointer; text-decoration: none; color: #333; }
+    .module:hover { background: #e8f0fe; }
+    .module span { font-size: 32px; }
+    .module p { margin-top: 8px; font-size: 14px; font-weight: bold; }
+    .user-info { font-size: 13px; }
+  </style>
+</head>
+<body>
+  <nav>
+    <h1>🏥 SmartCare Hospital</h1>
+    <div>
+      <span class="user-info" id="userInfo"></span>
+      <a href="#" onclick="logout()">Logout</a>
+    </div>
+  </nav>
+  <div class="container">
+    <div class="cards">
+      <div class="card"><h3 id="cPatients">-</h3><p>Patients</p></div>
+      <div class="card"><h3 id="cDoctors">-</h3><p>Doctors</p></div>
+      <div class="card"><h3 id="cAppts">-</h3><p>Appointments</p></div>
+      <div class="card"><h3 id="cMeds">-</h3><p>Medicines</p></div>
+    </div>
+    <div class="modules">
+      <a class="module" href="patients.html"><span>👤</span><p>Patients</p></a>
+      <a class="module" href="doctors.html"><span>👨‍⚕️</span><p>Doctors</p></a>
+      <a class="module" href="departments.html"><span>🏢</span><p>Departments</p></a>
+      <a class="module" href="appointments.html"><span>📅</span><p>Appointments</p></a>
+      <a class="module" href="admissions.html"><span>🛏️</span><p>Admissions</p></a>
+      <a class="module" href="medicines.html"><span>💊</span><p>Medicines</p></a>
+      <a class="module" href="lab_tests.html"><span>🔬</span><p>Lab Tests</p></a>
+      <a class="module" href="bills.html"><span>💰</span><p>Billing</p></a>
+      <a class="module" href="reports.html"><span>📊</span><p>Reports</p></a>
+    </div>
+  </div>
+  <script>
+    const token = localStorage.getItem('token');
+    if (!token) window.location.href = 'index.html';
+    document.getElementById('userInfo').textContent = `${localStorage.getItem('username')} (${localStorage.getItem('role')})`;
+
+    const h = { 'Authorization': 'Bearer ' + token };
+    Promise.all([
+      fetch('/api/patients', { headers: h }).then(r => r.json()),
+      fetch('/api/doctors', { headers: h }).then(r => r.json()),
+      fetch('/api/appointments', { headers: h }).then(r => r.json()),
+      fetch('/api/medicines', { headers: h }).then(r => r.json())
+    ]).then(([p, d, a, m]) => {
+      document.getElementById('cPatients').textContent = p.length;
+      document.getElementById('cDoctors').textContent = d.length;
+      document.getElementById('cAppts').textContent = a.length;
+      document.getElementById('cMeds').textContent = m.length;
+    });
+
+    function logout() { localStorage.clear(); window.location.href = 'index.html'; }
+  </script>
+</body>
+</html>
